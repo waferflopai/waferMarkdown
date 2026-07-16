@@ -3,6 +3,8 @@
 **waferMarkdown** is a full‑screen markdown viewer, editor, and export tool.  
 Load `.md` files, edit live, and export to HTML or PDF. Clean, minimal, and fast.
 
+Live Demo: [https://wafermarkdown.vercel.app/](https://wafermarkdown.vercel.app/)
+
 ---
 
 ## Features
@@ -22,7 +24,7 @@ Load `.md` files, edit live, and export to HTML or PDF. Clean, minimal, and fast
 
 ## How to Use
 
-1. Open `index.html` in any modern browser.
+1. Open `index.html` in any modern browser, or visit the live demo.
 2. Load a markdown file using the **Load** button or drag‑and‑drop a file onto the page.
 3. Click **Edit** to open the built‑in editor. Modify the content, then click **Apply & close** to update the preview.
 4. Export your document using the **.md**, **HTML**, or **PDF** buttons.
