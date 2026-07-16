@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>waferMarkdown · markdown viewer, editor &amp; export tool</title>
+
+  <!-- SEO Meta -->
+  <meta name="description" content="waferMarkdown is a full‑screen markdown viewer, editor, and export tool. Load .md files, edit live, and export to HTML or PDF. Clean, minimal, and fast.">
+  <meta name="keywords" content="markdown viewer, markdown editor, markdown to html, markdown to pdf, md tool, waferMarkdown, markdown preview, markdown export, markdown online">
+  <meta name="author" content="waferflopai">
+  <meta property="og:title" content="waferMarkdown · markdown viewer, editor &amp; export">
+  <meta property="og:description" content="Full‑screen markdown tool with load, edit, and export to .md, HTML, and PDF.">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Raleway:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+  <script src="https://cdn.jsdelivr.net/npm/marked@11.1.1/marked.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+
+  <style>
+    /* ─── RESET & BASE ─── */
+    * { margin: 0; padding: 0; box-sizing: border-box; border-radius: 0 !important; }
+
+    :root {
+      --bg-body: #f2f4f6;
+      --bg-container: #ffffff;
+      --bg-panel: #f9f5f1;
+      --bg-editor: #ffffff;
+      --bg-header: #ffffff;
+      --text-primary: #1a1d23;
+      --text-secondary: #5a5658;
+      --text-muted: #8e97a3;
+      --text-dim: #5f6773;
+      --accent: #2d6cdf;
+      --accent-light: #eaf0fd;
+      --accent-pink: #c2778a;
+      --accent-pink-light: #f4e4e8;
+      --accent-blue: #5883a3;
+      --accent-blue-light: #e4edf3;
+      --accent-gold: #c9a96e;
+      --border-color: #d0d4d9;
+      --border-light: #e2e6ec;
+      --font-body: 'Raleway', sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+      --shadow: 0 1px 3px rgba(0,0,0,0.04);
+      --markdown-font-size: 12px;
+      --code-font-size: 11px;
+      --ui-font-size: 10.5px;
+      --header-font-size: 15px;
+      --footer-font-size: 0.6rem;
+      --editor-font-size: 0.85rem;
+      --markdown-line-height: 1.8;
+      --content-padding: 2rem 2.5rem;
+    }
+
+    .dark-mode {
+      --bg-body: #181516;
+      --bg-container: #221f20;
+      --bg-panel: #2c282a;
+      --bg-editor: #1a1718;
+      --bg-header: #221f20;
+      --text-primary: #faf6f0;
+      --text-secondary: #c5c0bc;
+      --text-muted: #8a8688;
+      --text-dim: #a09a9c;
+      --accent: #6fa3c7;
+      --accent-light: #293a44;
+      --accent-pink: #d4879a;
+      --accent-pink-light: #3a2a2e;
+      --accent-blue: #6fa3c7;
+      --accent-blue-light: #293a44;
+      --accent-gold: #d9b87e;
+      --border-color: #3d383a;
+      --border-light: #3d383a;
+      --shadow: 0 1px 3px rgba(0,0,0,0.3);
+    }
+
+    body.font-small { --markdown-font-size: 8px; --code-font-size: 7px; --ui-font-size: 8px; --header-font-size: 11px; --footer-font-size: 0.45rem; --editor-font-size: 0.65rem; --markdown-line-height: 1.5; --content-padding: 0.75rem 1rem; }
+    body.font-large { --markdown-font-size: 16px; --code-font-size: 14px; --ui-font-size: 13px; --header-font-size: 18px; --footer-font-size: 0.75rem; --editor-font-size: 1rem; --markdown-line-height: 2; --content-padding: 2.5rem 3rem; }
+    body.font-small .toggle-switch { width: 20px; height: 12px; }
+    body.font-small .toggle-switch .toggle-slider::before { width: 8px; height: 8px; transform: translateX(0); }
+    body.font-small .toggle-switch input:checked + .toggle-slider::before { transform: translateX(8px); }
+    body.font-large .toggle-switch { width: 34px; height: 20px; }
+    body.font-large .toggle-switch .toggle-slider::before { width: 16px; height: 16px; }
+    body.font-large .toggle-switch input:checked + .toggle-slider::before { transform: translateX(14px); }
+
+    .markdown-body { font-size: var(--markdown-font-size); line-height: var(--markdown-line-height); }
+    .markdown-body pre, .markdown-body code { font-size: var(--code-font-size); }
+    .app-header { font-size: var(--header-font-size); }
+    .app-header .btn, .app-header .toggle-rec .label { font-size: var(--ui-font-size); }
+    .footer { font-size: var(--footer-font-size); }
+    #md-editor { font-size: var(--editor-font-size); }
+    .content { padding: var(--content-padding); }
+
+    html, body { height: 100%; width: 100%; margin: 0; padding: 0; }
+    body {
+      font-family: var(--font-body);
+      font-weight: 400;
+      background: var(--bg-body);
+      color: var(--text-primary);
+      display: flex;
+      justify-content: center;
+      align-items: stretch;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      background: var(--bg-container);
+      display: flex;
+      flex-direction: column;
+      transition: background 0.25s ease;
+      position: relative;
+      overflow: hidden;
+      border: none;
+      box-shadow: var(--shadow);
+    }
+
+    /* ─── HEADER ─── */
+    .app-header {
+      background: var(--bg-header);
+      border-bottom: 1px solid var(--border-light);
+      padding: 4px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+      min-height: 36px;
+      gap: 8px;
+      flex-wrap: wrap;
+      transition: background 0.25s ease, border-color 0.25s ease;
+    }
+    .app-logo {
+      font-weight: 700;
+      font-size: var(--header-font-size);
+      letter-spacing: -0.3px;
+      color: var(--text-primary);
+      display: flex;
+      align-items: baseline;
+      gap: 1px;
+    }
+    .app-logo .wafer { color: var(--accent-pink); }
+    .app-logo .markdown { color: var(--text-dim); font-weight: 400; font-size: calc(var(--header-font-size) * 0.73); margin-left: 1px; }
+    .app-logo .tagline { font-weight: 300; font-size: calc(var(--header-font-size) * 0.6); color: var(--text-muted); margin-left: 8px; letter-spacing: 0.3px; }
+
+    .header-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .btn {
+      font-family: var(--font-body);
+      font-size: var(--ui-font-size);
+      font-weight: 500;
+      padding: 3px 10px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-container);
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: all 0.12s;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+      height: 24px;
+      letter-spacing: 0.2px;
+      box-shadow: inset 0 -2px 0 rgba(0,0,0,0.05);
+    }
+    .btn:hover { background: var(--bg-body); border-color: var(--text-dim); transform: translateY(-1px); box-shadow: inset 0 -2px 0 rgba(0,0,0,0.1); }
+    .btn:active { transform: scale(0.97); box-shadow: inset 0 2px 0 rgba(0,0,0,0.1); }
+    .btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+    .file-input-wrap { position: relative; display: inline-flex; }
+    .file-input-wrap input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+    .file-input-wrap:hover .btn { background: var(--accent-light); border-color: var(--accent); color: var(--accent); }
+
+    /* ─── THEME TOGGLE (BOX STYLE, PINK) ─── */
+    .toggle-rec {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-container);
+      border: 1px solid var(--border-light);
+      padding: 1px 6px 1px 4px;
+      height: 22px;
+      box-shadow: inset 0 -2px 0 rgba(0,0,0,0.05);
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .toggle-rec:hover { border-color: var(--accent-pink); box-shadow: inset 0 -2px 0 rgba(0,0,0,0.08), 0 0 0 2px var(--accent-pink-light); }
+    .toggle-rec .label { font-size: calc(var(--ui-font-size) * 0.8); font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); transition: color 0.15s; }
+    .toggle-rec .label.on { color: var(--accent-pink); }
+    .toggle-switch { position: relative; width: 28px; height: 16px; flex-shrink: 0; }
+    .toggle-switch input { opacity: 0; width: 0; height: 0; }
+    .toggle-slider { position: absolute; cursor: pointer; inset: 0; background: #ccc; border-radius: 0px; transition: 0.2s; box-shadow: inset 0 1px 3px rgba(0,0,0,0.2); }
+    .toggle-slider::before { content: ''; position: absolute; height: 12px; width: 12px; left: 2px; bottom: 2px; background: white; border-radius: 0px; transition: 0.2s; box-shadow: 0 1px 2px rgba(0,0,0,0.2); }
+    .toggle-switch input:checked + .toggle-slider { background: var(--accent-pink); }
+    .toggle-switch input:checked + .toggle-slider::before { transform: translateX(12px); }
+    .toggle-switch:hover .toggle-slider { box-shadow: inset 0 1px 3px rgba(0,0,0,0.3), 0 0 0 3px var(--accent-pink-light); }
+    .toggle-switch:hover input:checked + .toggle-slider { box-shadow: inset 0 1px 3px rgba(0,0,0,0.3), 0 0 0 3px var(--accent-pink-light); }
+
+    .font-toggle {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      background: var(--bg-container);
+      border: 1px solid var(--border-light);
+      padding: 1px 4px;
+      height: 22px;
+      box-shadow: inset 0 -2px 0 rgba(0,0,0,0.05);
+      transition: border-color 0.15s;
+      cursor: pointer;
+    }
+    .font-toggle:hover { border-color: var(--accent-pink); box-shadow: inset 0 -2px 0 rgba(0,0,0,0.08), 0 0 0 2px var(--accent-pink-light); }
+    .font-toggle .size-label { font-size: calc(var(--ui-font-size) * 0.7); font-weight: 600; color: var(--text-muted); min-width: 12px; text-align: center; }
+
+    /* ─── CONTENT ─── */
+    .content {
+      padding: var(--content-padding);
+      position: relative;
+      z-index: 1;
+      flex: 1 1 auto;
+      overflow-y: auto;
+      background: var(--bg-container);
+      transition: background 0.25s ease, padding 0.2s ease;
+    }
+
+    /* ─── MARKDOWN BODY ─── */
+    .markdown-body {
+      font-family: var(--font-body);
+      font-weight: 300;
+      color: var(--text-primary);
+      max-width: 100%;
+      transition: color 0.25s ease;
+    }
+    .markdown-body h1 { font-size: calc(var(--markdown-font-size) * 2.2); font-weight: 600; letter-spacing: -0.02em; border-bottom: 3px solid var(--accent-pink-light); padding-bottom: 0.5rem; margin: 0.25rem 0 0.75rem 0; color: var(--text-primary); }
+    .markdown-body h1::before { content: '✦ '; color: var(--accent-pink); }
+    .markdown-body h2 { font-size: calc(var(--markdown-font-size) * 1.6); font-weight: 500; border-bottom: 2px solid var(--accent-blue-light); padding-bottom: 0.3rem; margin: 2rem 0 0.75rem 0; color: var(--text-primary); }
+    .markdown-body h2::before { content: '◈ '; color: var(--accent-blue); }
+    .markdown-body h3 { font-size: calc(var(--markdown-font-size) * 1.25); font-weight: 500; color: var(--accent-pink); margin: 1.5rem 0 0.5rem 0; }
+    .markdown-body h3::before { content: '▸ '; color: var(--accent-pink); opacity: 0.7; }
+    .markdown-body h4 { font-size: calc(var(--markdown-font-size) * 1.1); font-weight: 500; color: var(--accent-blue); margin: 1.25rem 0 0.5rem 0; }
+    .markdown-body h4::before { content: '• '; color: var(--accent-blue); }
+    .markdown-body p { margin-bottom: 1.25rem; font-weight: 300; color: var(--text-secondary); }
+    .markdown-body a { color: var(--accent-blue); text-decoration: none; border-bottom: 2px solid var(--accent-blue-light); font-weight: 400; transition: 0.2s; }
+    .markdown-body a:hover { color: var(--accent-pink); border-bottom-color: var(--accent-pink); }
+    .markdown-body blockquote { border-left: 6px solid var(--accent-gold); padding: 0.75rem 1.5rem; margin: 1.5rem 0; background: var(--accent-pink-light); color: var(--text-secondary); font-style: italic; }
+    .markdown-body blockquote p { margin-bottom: 0; }
+    .markdown-body ul, .markdown-body ol { padding-left: 1.75rem; margin-bottom: 1.25rem; color: var(--text-secondary); }
+    .markdown-body li { margin-bottom: 0.3rem; font-weight: 300; }
+    .markdown-body li::marker { color: var(--accent-pink); }
+    .markdown-body code { font-family: var(--font-mono); font-weight: 300; font-size: var(--code-font-size); background: var(--bg-panel); padding: 0.15rem 0.5rem; border: 2px solid var(--border-color); color: var(--accent-pink); }
+    .markdown-body pre { background: var(--bg-panel); border: 2px solid var(--border-color); padding: 1.25rem 1.5rem; overflow-x: auto; margin: 1.5rem 0; font-family: var(--font-mono); font-size: var(--code-font-size); font-weight: 300; line-height: 1.7; position: relative; }
+    .markdown-body pre::before { content: '⌨  code'; position: absolute; top: 0; right: 0; font-family: var(--font-mono); font-size: calc(var(--code-font-size) * 0.65); letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); background: var(--bg-container); padding: 0.2rem 0.8rem; border-left: 2px solid var(--border-color); border-bottom: 2px solid var(--border-color); opacity: 0.6; }
+    .markdown-body pre code { background: transparent; border: none; padding: 0; color: inherit; font-size: inherit; }
+    .markdown-body hr { border: none; border-top: 3px solid var(--border-color); margin: 2rem 0; opacity: 0.6; }
+    .markdown-body hr::after { content: '✦ ◈ ✦'; display: block; text-align: center; color: var(--border-color); font-size: calc(var(--markdown-font-size) * 0.6); letter-spacing: 1rem; margin-top: -0.6rem; }
+    .markdown-body table { width: 100%; border-collapse: collapse; margin: 1.5rem 0; font-weight: 300; }
+    .markdown-body th, .markdown-body td { border: 2px solid var(--border-color); padding: 0.6rem 1rem; text-align: left; }
+    .markdown-body th { background: var(--bg-panel); font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; font-size: calc(var(--markdown-font-size) * 0.65); color: var(--accent-pink); }
+    .markdown-body td { color: var(--text-secondary); }
+    .markdown-body strong { font-weight: 600; color: var(--text-primary); }
+    .markdown-body em { font-style: italic; color: var(--accent-pink); }
+    .markdown-body del { color: var(--text-muted); text-decoration: line-through; }
+    .markdown-body .task-done { list-style: none; }
+    .markdown-body .task-open { list-style: none; }
+    .markdown-body .task-done input[type="checkbox"], .markdown-body .task-open input[type="checkbox"] { margin-right: 0.5rem; pointer-events: none; }
+    .markdown-body .highlight-pink { color: var(--accent-pink); font-weight: 500; }
+    .markdown-body .highlight-blue { color: var(--accent-blue); font-weight: 500; }
+    .markdown-body .highlight-gold { color: var(--accent-gold); font-weight: 500; }
+
+    /* ─── EDITOR ─── */
+    .editor-container { display: none; flex-direction: column; height: 100%; margin-top: 1rem; }
+    .editor-container.active { display: flex; }
+    .editor-toolbar { display: flex; gap: 0.5rem; margin-bottom: 0.75rem; flex-wrap: wrap; }
+    .editor-toolbar button { font-family: var(--font-body); font-weight: 500; font-size: var(--ui-font-size); letter-spacing: 0.04em; background: var(--bg-panel); border: 2px solid var(--border-color); padding: 0.3rem 1rem; cursor: pointer; color: var(--text-secondary); transition: 0.2s; }
+    .editor-toolbar button:hover { background: var(--accent-pink-light); border-color: var(--accent-pink); color: var(--accent-pink); }
+    #md-editor { width: 100%; flex: 1 1 auto; min-height: 300px; font-family: var(--font-mono); font-size: var(--editor-font-size); line-height: 1.7; padding: 1.5rem; border: 2px solid var(--border-color); background: var(--bg-editor); color: var(--text-primary); resize: vertical; outline: none; transition: background 0.25s ease, color 0.25s ease, border-color 0.25s ease; }
+    #md-editor:focus { border-color: var(--accent-pink); }
+
+    /* ─── FOOTER ─── */
+    .footer {
+      border-top: 2px solid var(--border-color);
+      padding: 0.6rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-body);
+      font-size: var(--footer-font-size);
+      font-weight: 400;
+      color: var(--text-muted);
+      background: var(--bg-header);
+      position: relative;
+      z-index: 2;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      transition: background 0.25s ease, border-color 0.25s ease;
+    }
+    .footer .footer-right { display: flex; align-items: center; gap: 0.75rem; }
+    .footer .footer-right .block-grid { display: grid; grid-template-columns: repeat(4, 7px); gap: 3px; }
+    .footer .footer-right .block-grid span { display: block; width: 7px; height: 7px; border: 2px solid var(--border-color); background: var(--bg-panel); }
+    .footer .footer-right .block-grid span.active { background: var(--accent-pink); border-color: var(--accent-pink); opacity: 0.5; }
+    .footer-madeby { font-family: var(--font-body); font-size: calc(var(--footer-font-size) * 0.9); font-weight: 400; color: var(--text-muted); letter-spacing: 0.02em; }
+    .footer-madeby a { color: var(--accent-pink); text-decoration: none; border-bottom: 1px solid var(--accent-pink-light); transition: border-color 0.2s, color 0.2s; font-weight: 500; }
+    .footer-madeby a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+    .footer-madeby .heart { color: var(--accent-pink); display: inline-block; margin: 0 2px; }
+
+    /* ─── DROP OVERLAY ─── */
+    .drop-overlay {
+      display: none;
+      position: absolute;
+      inset: 0;
+      z-index: 100;
+      background: rgba(194, 119, 138, 0.08);
+      border: 4px dashed var(--accent-pink);
+      pointer-events: none;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-body);
+      font-size: 1.5rem;
+      font-weight: 500;
+      color: var(--accent-pink);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+    .drop-overlay.active { display: flex; }
+    .drop-overlay .inner {
+      background: var(--bg-container);
+      padding: 2rem 4rem;
+      border: 2px solid var(--accent-pink);
+      box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+    }
+
+    /* ─── PRINT ─── */
+    @media print {
+      body { background: #fff !important; padding: 0 !important; display: block !important; }
+      .container { height: auto !important; min-height: 100vh !important; box-shadow: none !important; border: none !important; background: #fff !important; }
+      .app-header, .footer, .editor-container, .header-actions, .toggle-rec, .font-toggle, #edit-toggle, #export-md, #export-html, #export-pdf { display: none !important; }
+      .content { padding: 1.5rem !important; overflow: visible !important; background: #fff !important; }
+      .markdown-body { color: #000 !important; }
+      .markdown-body h1, .markdown-body h2, .markdown-body h3, .markdown-body h4, .markdown-body p, .markdown-body li { color: #000 !important; }
+      .markdown-body pre, .markdown-body code { background: #f4f4f4 !important; border: 1px solid #ccc !important; }
+      .markdown-body blockquote { background: #f9f9f9 !important; }
+      .markdown-body a { color: #000 !important; border-bottom: 1px solid #000 !important; }
+    }
+
+    /* ─── RESPONSIVE ─── */
+    @media (max-width: 720px) {
+      .app-header { padding: 0.6rem 1rem; flex-direction: column; align-items: stretch; gap: 0.5rem; }
+      .app-logo { font-size: calc(var(--header-font-size) * 0.85); }
+      .app-logo .tagline { font-size: calc(var(--header-font-size) * 0.5); margin-left: 4px; }
+      .header-actions { justify-content: flex-start; gap: 0.3rem; }
+      .header-actions .btn { font-size: calc(var(--ui-font-size) * 0.85); padding: 0.2rem 0.6rem; height: 22px; }
+      .content { padding: 0.8rem 1rem; }
+      .footer { padding: 0.4rem 1rem; flex-direction: column; align-items: flex-start; gap: 0.3rem; }
+      .footer-madeby { font-size: calc(var(--footer-font-size) * 0.8); }
+      .markdown-body h1 { font-size: calc(var(--markdown-font-size) * 1.8); }
+      .markdown-body h2 { font-size: calc(var(--markdown-font-size) * 1.3); }
+      .markdown-body h3 { font-size: calc(var(--markdown-font-size) * 1.1); }
+      .markdown-body pre { padding: 1rem 1rem 1.5rem; }
+      .toggle-rec { height: 20px; }
+      .toggle-switch { width: 24px; height: 14px; }
+      .toggle-switch .toggle-slider::before { width: 10px; height: 10px; }
+      .toggle-switch input:checked + .toggle-slider::before { transform: translateX(10px); }
+    }
+
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: var(--bg-body); }
+    ::-webkit-scrollbar-thumb { background: var(--border-color); border: 1px solid var(--bg-container); }
+    ::-webkit-scrollbar-thumb:hover { background: var(--accent-pink); }
+    ::selection { background: var(--accent-pink-light); color: var(--accent-pink); }
+  </style>
+</head>
+<body>
+
+  <div class="container" id="app-container">
+
+    <!-- DROP OVERLAY -->
+    <div class="drop-overlay" id="dropOverlay">
+      <div class="inner">📂 Drop your .md file here</div>
+    </div>
+
+    <!-- HEADER -->
+    <header class="app-header">
+      <div class="app-logo">
+        <span class="wafer">wafer</span><span class="markdown">Markdown</span>
+        <span class="tagline">viewer · editor · export</span>
+      </div>
+      <div class="header-actions">
+        <div class="file-input-wrap">
+          <button class="btn">📂 Load</button>
+          <input type="file" id="file-input" accept=".md,.markdown,.txt" />
+        </div>
+        <button class="btn" id="edit-toggle">✎ Edit</button>
+        <button class="btn" id="export-md">📄 .md</button>
+        <button class="btn" id="export-html">🌐 HTML</button>
+        <button class="btn" id="export-pdf">📑 PDF</button>
+        <div class="font-toggle" id="font-toggle" role="button" tabindex="0" title="Toggle font size">
+          <span class="size-label" id="font-size-label">Aa</span>
+        </div>
+        <div class="toggle-rec" role="button" tabindex="0" id="theme-toggle">
+          <span class="label" id="theme-label">☀</span>
+          <label class="toggle-switch">
+            <input type="checkbox" id="theme-checkbox" />
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+      </div>
+    </header>
+
+    <!-- CONTENT -->
+    <main class="content" id="main-content">
+      <div class="markdown-body" id="md-output"></div>
+      <div class="editor-container" id="editor-container">
+        <div class="editor-toolbar">
+          <button id="apply-edits">✦ Apply & close</button>
+          <button id="reset-editor">◈ Reset</button>
+        </div>
+        <textarea id="md-editor" spellcheck="false"></textarea>
+      </div>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="footer">
+      <div class="footer-madeby">
+        made by
+        <a href="https://waferflopai.vercel.app/" target="_blank" rel="noopener noreferrer">waferflopai</a>
+      </div>
+      <div class="footer-right">
+        <span class="block-grid">
+          <span class="active"></span>
+          <span></span>
+          <span class="active"></span>
+          <span></span>
+        </span>
+      </div>
+    </footer>
+
+  </div>
+
+  <script>
+    (function() {
+      'use strict';
+
+      // ─── ENHANCED FALLBACK MARKDOWN PARSER ───
+      function fallbackParse(md) {
+        let html = md;
+
+        // Escape HTML
+        html = html.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+        // --- INLINE ELEMENTS ---
+        // Strikethrough: ~~text~~
+        html = html.replace(/~~([^~]+)~~/g, '<del>$1</del>');
+
+        // Bold & Italic
+        html = html.replace(/\*\*\*(.*?)\*\*\*/g, '<strong><em>$1</em></strong>');
+        html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+        html = html.replace(/\*(.*?)\*/g, '<em>$1</em>');
+
+        // Inline code
+        html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
+
+        // Links
+        html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2">$1</a>');
+
+        // --- BLOCK ELEMENTS ---
+
+        // Headers
+        html = html.replace(/^### (.*$)/gim, '<h3>$1</h3>');
+        html = html.replace(/^## (.*$)/gim, '<h2>$1</h2>');
+        html = html.replace(/^# (.*$)/gim, '<h1>$1</h1>');
+
+        // Task lists
+        html = html.replace(/^- \[x\] (.*$)/gim, '<li class="task-done"><input type="checkbox" checked disabled> $1</li>');
+        html = html.replace(/^- \[ \] (.*$)/gim, '<li class="task-open"><input type="checkbox" disabled> $1</li>');
+        html = html.replace(/^- \[X\] (.*$)/gim, '<li class="task-done"><input type="checkbox" checked disabled> $1</li>');
+
+        // Code blocks
+        html = html.replace(/```([\s\S]*?)```/g, function(match, code) {
+          return '<pre><code>' + code.trim() + '</code></pre>';
+        });
+
+        // Blockquotes
+        html = html.replace(/^> (.*$)/gim, '<blockquote>$1</blockquote>');
+
+        // Horizontal rule
+        html = html.replace(/^---$/gim, '<hr>');
+
+        // --- TABLES ---
+        const tableRegex = /((\|[^\n]+\|\n)+(\|[\s\-:]+\|\n)+(\|[^\n]+\|\n?)+)/g;
+        html = html.replace(tableRegex, function(tableBlock) {
+          const lines = tableBlock.trim().split('\n').filter(line => line.trim().startsWith('|'));
+          if (lines.length < 2) return tableBlock;
+
+          const headers = lines[0].split('|').map(cell => cell.trim()).filter(cell => cell !== '');
+          let startRow = 1;
+          if (lines.length > 1) {
+            const alignRow = lines[1].split('|').map(cell => cell.trim()).filter(cell => cell !== '');
+            const isSeparator = alignRow.every(cell => /^[\s\-:]+$/.test(cell));
+            if (isSeparator) startRow = 2;
+          }
+
+          let tableHtml = '<table><thead><tr>';
+          headers.forEach(h => { tableHtml += `<th>${h}</th>`; });
+          tableHtml += '</tr></thead><tbody>';
+
+          for (let i = startRow; i < lines.length; i++) {
+            const cells = lines[i].split('|').map(cell => cell.trim()).filter(cell => cell !== '');
+            tableHtml += '<tr>';
+            cells.forEach(cell => { tableHtml += `<td>${cell}</td>`; });
+            tableHtml += '</tr>';
+          }
+          tableHtml += '</tbody></table>';
+          return tableHtml;
+        });
+
+        // --- LISTS ---
+        // Unordered lists: - , * , +
+        html = html.replace(/^[\-\*\+] (?!\[[ x]\])(.*$)/gim, '<li>$1</li>');
+        html = html.replace(/(<li>.*<\/li>\s*)+/g, function(match) {
+          return `<ul>${match.trim()}</ul>`;
+        });
+
+        // Ordered lists
+        html = html.replace(/^(\d+)\. (.*$)/gim, '<li value="$1">$2</li>');
+        html = html.replace(/(<li value="\d+">.*<\/li>\s*)+/g, function(match) {
+          return `<ol>${match.trim()}</ol>`;
+        });
+
+        // Paragraphs (wrap remaining text)
+        html = html.replace(/^(?!<h[1-6]|<ul|<ol|<li|<blockquote|<pre|<hr|<table|<del)(.+)$/gim, '<p>$1</p>');
+        html = html.replace(/<p>\s*<\/p>/g, '');
+
+        return html;
+      }
+
+      // ─── STATE ──────────────
+      let currentMarkdown = '';
+      let currentFileName = 'wafer.md';
+      let isEditing = false;
+      let currentTheme = 'light';
+      let currentFontSize = 'medium';
+      let useMarked = typeof marked !== 'undefined' && typeof marked.parse === 'function';
+
+      // ─── DOM REFS ────────────
+      const container = document.getElementById('app-container');
+      const output = document.getElementById('md-output');
+      const editor = document.getElementById('md-editor');
+      const editorContainer = document.getElementById('editor-container');
+      const editToggle = document.getElementById('edit-toggle');
+      const fileInput = document.getElementById('file-input');
+      const applyEdits = document.getElementById('apply-edits');
+      const resetEditor = document.getElementById('reset-editor');
+      const themeCheckbox = document.getElementById('theme-checkbox');
+      const themeLabel = document.getElementById('theme-label');
+      const exportMdBtn = document.getElementById('export-md');
+      const exportHtmlBtn = document.getElementById('export-html');
+      const exportPdfBtn = document.getElementById('export-pdf');
+      const fontToggle = document.getElementById('font-toggle');
+      const fontSizeLabel = document.getElementById('font-size-label');
+      const dropOverlay = document.getElementById('dropOverlay');
+
+      // ─── DEFAULT MARKDOWN (The Manual) ────
+      const DEFAULT_MD = `# ✦ waferMarkdown
+
+**waferMarkdown** is a full‑screen markdown viewer, editor, and export tool.  
+This document serves as the manual — read it to learn how to use the tool.
+
+---
+
+## ◈ quick start guide
+
+1. **Load a file**: Click **📂 Load** and select a markdown file, or drag & drop it anywhere.
+2. **Edit content**: Click **✎ Edit** to open the editor. Make your changes, then click **Apply & close**.
+3. **Export your work**:
+   - **📄 .md** — downloads the raw markdown text.
+   - **🌐 HTML** — exports a styled, standalone webpage with your current theme and font size.
+   - **📑 PDF** — generates a print‑ready document (uses your browser's print dialog).
+
+---
+
+## ◈ code sample
+
+\`\`\`js
+// waferMarkdown is built with a fallback parser,
+// so it works even without an internet connection.
+function greet(name) {
+  return \`👾 hello, \${name}!\`;
+}
+console.log(greet('wafer'));
+\`\`\`
+
+---
+
+## ◈ keyboard shortcuts
+
+| shortcut          | action                          |
+|-------------------|---------------------------------|
+| \`Ctrl + Enter\`   | apply edits and close the editor |
+| \`Escape\`         | discard changes and close editor |
+
+---
+
+## ◈ customisation
+
+- **Font size**: click the **Aa** button to cycle through small, medium, and large.
+- **Theme**: use the sun/moon toggle to switch between light and dark mode.
+- Your preferences for theme and font size are saved automatically in your browser.
+
+---
+
+## ◈ task lists & strikethrough
+
+- [x] This is a completed task
+- [ ] This is an open task
+- ~~This text has been struck through~~
+
+---
+
+> *This manual is the default content. Load your own files or edit this text directly.*
+
+`;
+
+      // ─── RENDER ──────────────
+      function renderMarkdown(md) {
+        let html = '';
+        try {
+          if (useMarked) {
+            marked.setOptions({
+              gfm: true,
+              breaks: true,
+              headerIds: false,
+              mangle: false,
+              highlight: function(code, lang) {
+                if (lang && typeof hljs !== 'undefined' && hljs.getLanguage) {
+                  try { return hljs.highlight(code, { language: lang }).value; } catch (_) {}
+                }
+                return code;
+              }
+            });
+            html = marked.parse(md);
+          } else {
+            html = fallbackParse(md);
+          }
+        } catch (e) {
+          console.warn('Render error, using fallback:', e);
+          html = fallbackParse(md);
+        }
+        output.innerHTML = html;
+        if (typeof hljs !== 'undefined') {
+          document.querySelectorAll('pre code').forEach((block) => {
+            try { hljs.highlightElement(block); } catch (_) {}
+          });
+        }
+      }
+
+      function setMarkdown(md, fileName = '') {
+        currentMarkdown = md;
+        currentFileName = fileName || 'wafer.md';
+        renderMarkdown(md);
+        editor.value = md;
+      }
+
+      // ─── EDIT TOGGLE ──────────
+      function toggleEdit(show) {
+        isEditing = (show !== undefined) ? show : !isEditing;
+        if (isEditing) {
+          editorContainer.classList.add('active');
+          output.style.display = 'none';
+          editToggle.textContent = '✕ Close';
+          editToggle.classList.add('active');
+          editor.value = currentMarkdown;
+          editor.focus();
+        } else {
+          editorContainer.classList.remove('active');
+          output.style.display = 'block';
+          editToggle.textContent = '✎ Edit';
+          editToggle.classList.remove('active');
+          const newMd = editor.value;
+          if (newMd !== currentMarkdown) {
+            setMarkdown(newMd, currentFileName);
+          }
+        }
+      }
+
+      // ─── THEME ────────────────
+      function toggleTheme() {
+        document.documentElement.classList.toggle('dark-mode');
+        const isDark = document.documentElement.classList.contains('dark-mode');
+        currentTheme = isDark ? 'dark' : 'light';
+        localStorage.setItem('wafer-theme', currentTheme);
+        themeCheckbox.checked = isDark;
+        themeLabel.textContent = isDark ? '☾' : '☀';
+      }
+
+      // ─── FONT SIZE ────────────
+      function cycleFontSize() {
+        const sizes = ['small', 'medium', 'large'];
+        let idx = sizes.indexOf(currentFontSize);
+        idx = (idx + 1) % sizes.length;
+        currentFontSize = sizes[idx];
+        applyFontSize(currentFontSize);
+        localStorage.setItem('wafer-fontsize', currentFontSize);
+        updateFontLabel();
+      }
+
+      function applyFontSize(size) {
+        document.body.classList.remove('font-small', 'font-medium', 'font-large');
+        if (size === 'small') document.body.classList.add('font-small');
+        else if (size === 'large') document.body.classList.add('font-large');
+        currentFontSize = size;
+        updateFontLabel();
+      }
+
+      function updateFontLabel() {
+        const labels = { small: 'Tiny', medium: 'Aa', large: 'Large' };
+        fontSizeLabel.textContent = labels[currentFontSize] || 'Aa';
+      }
+
+      // ─── FILE LOAD ────────────
+      function loadFile(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function(ev) {
+          try {
+            const content = ev.target.result;
+            setMarkdown(content, file.name);
+            if (isEditing) toggleEdit(false);
+          } catch (err) {
+            alert('Error parsing file: ' + err.message);
+          }
+        };
+        reader.onerror = function() {
+          alert('Could not read file: ' + (reader.error?.message || 'unknown error'));
+        };
+        try {
+          reader.readAsText(file);
+        } catch (err) {
+          alert('Error reading file: ' + err.message);
+        }
+      }
+
+      // ─── EXPORT: .md ──────────
+      function exportMarkdown() {
+        const blob = new Blob([currentMarkdown], { type: 'text/markdown;charset=utf-8' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        const baseName = currentFileName.replace(/\.[^.]+$/, '') || 'document';
+        link.download = baseName + '.md';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(link.href);
+      }
+
+      // ─── EXPORT: HTML ─────────
+      function exportHTML() {
+        const styles = document.querySelector('style').innerHTML;
+        const renderedHTML = output.innerHTML;
+        const isDark = document.documentElement.classList.contains('dark-mode');
+        const fontSizeClass = currentFontSize === 'medium' ? '' : `font-${currentFontSize}`;
+        const baseName = currentFileName.replace(/\.[^.]+$/, '') || 'document';
+
+        const htmlContent = `<!DOCTYPE html>
+        <html lang="en">
+        <head>
+          <meta charset="UTF-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1.0">
+          <title>waferMarkdown · exported</title>
+          <link rel="preconnect" href="https://fonts.googleapis.com">
+          <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+          <link href="https://fonts.googleapis.com/css2?family=Raleway:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+          <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css">
+          <style>
+            ${styles}
+            body { padding: 0; display: block; align-items: unset; background: var(--bg-body); }
+            .container { max-width: 100%; height: auto; min-height: 100vh; box-shadow: none; border: none; }
+            .header-actions, .toggle-rec, .font-toggle, #edit-toggle, #export-md, #export-html, #export-pdf { display: none !important; }
+            .editor-container { display: none !important; }
+            .markdown-body { display: block !important; }
+            .content { overflow-y: visible; }
+            ${isDark ? '.dark-mode { display: block; }' : ''}
+            ${fontSizeClass ? `.${fontSizeClass} { display: block; }` : ''}
+          </style>
+        </head>
+        <body class="${isDark ? 'dark-mode' : ''} ${fontSizeClass}">
+          <div class="container">
+            <div class="content" style="padding: 2.5rem;">
+              ${renderedHTML}
+            </div>
+          </div>
+        </body>
+        </html>`;
+
+        const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = baseName + '.html';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(link.href);
+      }
+
+      // ─── EXPORT: PDF ──────────
+      function exportPDF() {
+        window.print();
+      }
+
+      // ─── DRAG & DROP ──────────
+      let dragCounter = 0;
+
+      container.addEventListener('dragenter', function(e) {
+        e.preventDefault();
+        dragCounter++;
+        if (dragCounter === 1) {
+          dropOverlay.classList.add('active');
+        }
+      });
+
+      container.addEventListener('dragleave', function(e) {
+        e.preventDefault();
+        dragCounter--;
+        if (dragCounter === 0) {
+          dropOverlay.classList.remove('active');
+        }
+      });
+
+      container.addEventListener('dragover', function(e) {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'copy';
+      });
+
+      container.addEventListener('drop', function(e) {
+        e.preventDefault();
+        dragCounter = 0;
+        dropOverlay.classList.remove('active');
+        const files = e.dataTransfer.files;
+        if (files.length > 0) {
+          const file = files[0];
+          const ext = file.name.split('.').pop().toLowerCase();
+          if (['md', 'markdown', 'txt'].includes(ext)) {
+            loadFile(file);
+          } else {
+            alert('Please drop a .md, .markdown, or .txt file.');
+          }
+        }
+      });
+
+      // ─── RESTORE STATE ────────
+      const savedTheme = localStorage.getItem('wafer-theme');
+      if (savedTheme === 'dark') {
+        document.documentElement.classList.add('dark-mode');
+        currentTheme = 'dark';
+        themeCheckbox.checked = true;
+        themeLabel.textContent = '☾';
+      }
+      themeCheckbox.addEventListener('change', toggleTheme);
+
+      const savedFontSize = localStorage.getItem('wafer-fontsize');
+      if (savedFontSize && ['small', 'medium', 'large'].includes(savedFontSize)) {
+        currentFontSize = savedFontSize;
+        applyFontSize(savedFontSize);
+      } else {
+        currentFontSize = 'medium';
+        applyFontSize('medium');
+      }
+
+      // ─── EVENT BINDINGS ──────
+      fileInput.addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        loadFile(file);
+        fileInput.value = '';
+      });
+
+      fontToggle.addEventListener('click', cycleFontSize);
+      fontToggle.addEventListener('keydown', (e) => { if (e.key === 'Enter') cycleFontSize(); });
+
+      editToggle.addEventListener('click', () => toggleEdit());
+      applyEdits.addEventListener('click', () => { if (isEditing) toggleEdit(false); });
+      resetEditor.addEventListener('click', () => {
+        setMarkdown(DEFAULT_MD, 'wafer.md');
+        if (isEditing) toggleEdit(false);
+      });
+
+      exportMdBtn.addEventListener('click', exportMarkdown);
+      exportHtmlBtn.addEventListener('click', exportHTML);
+      exportPdfBtn.addEventListener('click', exportPDF);
+
+      // ─── KEYBOARD SHORTCUTS ───
+      document.addEventListener('keydown', function(e) {
+        if (e.ctrlKey && e.key === 'Enter' && isEditing) {
+          e.preventDefault();
+          toggleEdit(false);
+        }
+        if (e.key === 'Escape' && isEditing) {
+          editor.value = currentMarkdown;
+          toggleEdit(false);
+        }
+      });
+
+      // ─── INIT ──────────────────
+      setMarkdown(DEFAULT_MD, 'wafer.md');
+      console.log('waferMarkdown v2 ready. Marked available:', useMarked);
+    })();
+  </script>
+
+</body>
+</html>
